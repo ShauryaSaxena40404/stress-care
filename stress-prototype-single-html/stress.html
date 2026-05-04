@@ -1,0 +1,1301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StressCare Student</title>
+<script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+  body {
+    background: linear-gradient(135deg, #c2e9fb 0%, #e0c3fc 50%, #fbc2eb 100%);
+    min-height: 100vh;
+    color: #2d3748;
+    padding: 20px;
+  }
+  .container { max-width: 1100px; margin: 0 auto; }
+  .screen { display: none; animation: fadeIn 0.5s ease; }
+  .screen.active { display: block; }
+  @keyframes fadeIn { from {opacity:0; transform: translateY(10px);} to {opacity:1; transform:translateY(0);} }
+
+  .card {
+    background: rgba(255,255,255,0.95);
+    border-radius: 20px;
+    padding: 30px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+  }
+  h1 { font-size: 2.2rem; color: #4c51bf; margin-bottom: 8px; text-align: center; }
+  h2 { font-size: 1.6rem; color: #5a67d8; margin-bottom: 15px; }
+  h3 { font-size: 1.2rem; color: #4a5568; margin-bottom: 10px; }
+  p { line-height: 1.6; color: #4a5568; }
+  .subtitle { text-align: center; color: #718096; margin-bottom: 25px; }
+
+  input[type="text"] {
+    width: 100%;
+    padding: 14px 18px;
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    font-size: 1rem;
+    margin-bottom: 15px;
+    transition: 0.3s;
+  }
+  input[type="text"]:focus { outline: none; border-color: #667eea; }
+
+  .btn {
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border: none;
+    padding: 12px 28px;
+    border-radius: 30px;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: 0.3s;
+    font-weight: 600;
+    margin: 5px;
+  }
+  .btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(102,126,234,0.4); }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .btn-secondary { background: linear-gradient(135deg, #f093fb, #f5576c); }
+  .btn-success { background: linear-gradient(135deg, #43e97b, #38f9d7); }
+  .btn-danger { background: linear-gradient(135deg, #fa709a, #fee140); }
+
+  .question { margin-bottom: 25px; }
+  .question label { font-weight: 600; display: block; margin-bottom: 10px; color: #2d3748; }
+  .options { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+  .option {
+    padding: 12px 15px;
+    background: #f7fafc;
+    border: 2px solid #e2e8f0;
+    border-radius: 12px;
+    cursor: pointer;
+    text-align: center;
+    transition: 0.2s;
+    font-size: 0.95rem;
+  }
+  .option:hover { border-color: #667eea; background: #ebf4ff; }
+  .option.selected { background: linear-gradient(135deg, #667eea, #764ba2); color: white; border-color: transparent; }
+
+  #video, #canvas {
+    width: 100%;
+    max-width: 400px;
+    border-radius: 15px;
+    background: #000;
+  }
+  .webcam-wrap { text-align: center; }
+
+  .stress-result {
+    text-align: center;
+    padding: 30px;
+    border-radius: 15px;
+    margin: 20px 0;
+  }
+  .stress-low { background: linear-gradient(135deg, #d4fc79, #96e6a1); }
+  .stress-medium { background: linear-gradient(135deg, #fddb92, #d1fdff); }
+  .stress-high { background: linear-gradient(135deg, #ff9a9e, #fad0c4); }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 15px; margin: 20px 0; }
+  .stat {
+    background: linear-gradient(135deg, #a8edea, #fed6e3);
+    padding: 20px;
+    border-radius: 15px;
+    text-align: center;
+  }
+  .stat-label { font-size: 0.85rem; color: #4a5568; margin-bottom: 5px; }
+  .stat-value { font-size: 1.4rem; font-weight: bold; color: #2d3748; }
+
+  .games-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 15px; }
+  .game-card {
+    background: linear-gradient(135deg, #fff, #f7fafc);
+    padding: 20px;
+    border-radius: 15px;
+    text-align: center;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: 0.3s;
+  }
+  .game-card:hover { border-color: #667eea; transform: translateY(-3px); }
+  .game-icon { font-size: 2.5rem; margin-bottom: 10px; }
+
+  .leaderboard ul { list-style: none; }
+  .leaderboard li {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 15px;
+    margin-bottom: 8px;
+    background: #f7fafc;
+    border-radius: 10px;
+    border-left: 4px solid #667eea;
+  }
+  .leaderboard li:nth-child(1) { border-left-color: gold; background: linear-gradient(90deg, #fff8dc, #fff); }
+  .leaderboard li:nth-child(2) { border-left-color: silver; }
+  .leaderboard li:nth-child(3) { border-left-color: #cd7f32; }
+
+  .lock-panel {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 1000;
+    padding: 20px;
+  }
+  .lock-panel-content {
+    background: white;
+    padding: 40px;
+    border-radius: 20px;
+    max-width: 600px;
+    width: 100%;
+    text-align: center;
+  }
+  .lock-icon { font-size: 4rem; margin-bottom: 15px; }
+
+  .breathing-circle {
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #a8edea, #667eea);
+    margin: 30px auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 1.4rem;
+    font-weight: bold;
+    transition: transform 4s ease-in-out;
+  }
+  .breathing-circle.in { transform: scale(1.3); }
+  .breathing-circle.out { transform: scale(0.8); }
+
+  .modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    z-index: 2000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal.active { display: flex; }
+  .modal-content {
+    background: white;
+    border-radius: 20px;
+    padding: 30px;
+    max-width: 600px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal-close { float: right; cursor: pointer; font-size: 1.5rem; color: #718096; background: none; border: none; }
+
+  .bubble-area {
+    position: relative;
+    height: 350px;
+    background: linear-gradient(180deg, #c2e9fb, #a1c4fd);
+    border-radius: 15px;
+    overflow: hidden;
+  }
+  .bubble {
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9), rgba(180,220,255,0.6));
+    cursor: pointer;
+    animation: floatUp 5s linear forwards;
+  }
+  @keyframes floatUp {
+    from { bottom: -70px; }
+    to { bottom: 110%; }
+  }
+
+  .points-pop {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: linear-gradient(135deg, #43e97b, #38f9d7);
+    color: white;
+    padding: 20px 40px;
+    border-radius: 50px;
+    font-size: 1.8rem;
+    font-weight: bold;
+    z-index: 9999;
+    animation: popPoints 1.5s ease forwards;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+  }
+  @keyframes popPoints {
+    0% { transform: translate(-50%, -50%) scale(0); opacity: 0; }
+    30% { transform: translate(-50%, -50%) scale(1.2); opacity: 1; }
+    70% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+    100% { transform: translate(-50%, -100%) scale(0.8); opacity: 0; }
+  }
+
+  .progress-bar {
+    width: 100%;
+    height: 20px;
+    background: #e2e8f0;
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 10px 0;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #43e97b, #38f9d7);
+    transition: width 0.3s;
+  }
+
+  .memory-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; max-width: 400px; margin: 0 auto; }
+  .memory-card {
+    aspect-ratio: 1;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 2rem;
+    cursor: pointer;
+    color: transparent;
+    transition: 0.3s;
+  }
+  .memory-card.flipped { background: white; color: black; border: 2px solid #667eea; }
+  .memory-card.matched { background: linear-gradient(135deg, #43e97b, #38f9d7); color: white; }
+
+  .color-box {
+    width: 100%;
+    height: 200px;
+    border-radius: 15px;
+    margin: 15px 0;
+    transition: 0.5s;
+  }
+  .color-options { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .color-swatch { width: 50px; height: 50px; border-radius: 10px; cursor: pointer; border: 3px solid white; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+
+  /* Driving Game Styles */
+  .drive-area {
+    position: relative;
+    width: 100%;
+    max-width: 400px;
+    height: 500px;
+    margin: 0 auto;
+    background: linear-gradient(180deg, #87CEEB 0%, #98D8C8 30%, #555 30%, #555 100%);
+    border-radius: 15px;
+    overflow: hidden;
+    border: 4px solid #2d3748;
+  }
+  .road-line {
+    position: absolute;
+    left: 50%;
+    width: 6px;
+    height: 50px;
+    background: #fff;
+    transform: translateX(-50%);
+    animation: roadMove 0.5s linear infinite;
+  }
+  @keyframes roadMove {
+    from { transform: translate(-50%, -60px); }
+    to { transform: translate(-50%, 540px); }
+  }
+  .car {
+    position: absolute;
+    bottom: 20px;
+    width: 50px;
+    height: 80px;
+    font-size: 50px;
+    text-align: center;
+    line-height: 80px;
+    transition: left 0.15s ease;
+    z-index: 5;
+  }
+  .obstacle {
+    position: absolute;
+    width: 50px;
+    height: 50px;
+    font-size: 40px;
+    text-align: center;
+    line-height: 50px;
+    z-index: 4;
+  }
+  .drive-controls {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin-top: 15px;
+  }
+  .drive-btn {
+    width: 70px;
+    height: 70px;
+    font-size: 2rem;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border: none;
+    cursor: pointer;
+    user-select: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+  }
+  .drive-btn:active { transform: scale(0.92); }
+  .drive-hud {
+    display: flex;
+    justify-content: space-around;
+    font-weight: bold;
+    margin-bottom: 10px;
+    padding: 10px;
+    background: #f7fafc;
+    border-radius: 10px;
+  }
+
+  @media (max-width: 600px) {
+    h1 { font-size: 1.6rem; }
+    .card { padding: 20px; }
+    .memory-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <!-- WELCOME SCREEN -->
+  <div class="screen active" id="welcomeScreen">
+    <div class="card">
+      <h1>🌸 StressCare Student</h1>
+      <p class="subtitle">Your friendly companion for stress relief and well-being</p>
+      <input type="text" id="userName" placeholder="Enter your name to begin..." />
+      <div style="text-align:center;">
+        <button class="btn" onclick="startCheckIn()">Start Stress Check-In →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHECK-IN SCREEN -->
+  <div class="screen" id="checkInScreen">
+    <div class="card">
+      <h2>📝 Stress Check-In</h2>
+      <p class="subtitle">Answer honestly. We're here to help.</p>
+      <div id="questionsContainer"></div>
+      <div style="text-align:center; margin-top:20px;">
+        <button class="btn" onclick="goToFacial()">Next: Mood Detection →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FACIAL DETECTION SCREEN -->
+  <div class="screen" id="facialScreen">
+    <div class="card">
+      <h2>📸 Facial Mood Detection</h2>
+      <p class="subtitle">Allow webcam access. We'll detect your mood (or use demo mode).</p>
+      <div class="webcam-wrap">
+        <video id="video" autoplay muted playsinline></video>
+        <div style="margin-top:15px;">
+          <button class="btn" onclick="startWebcam()">Start Webcam</button>
+          <button class="btn btn-secondary" onclick="detectMood()">Detect Mood</button>
+        </div>
+        <p id="moodResult" style="margin-top:15px; font-size:1.2rem; font-weight:bold;"></p>
+      </div>
+      <div style="text-align:center; margin-top:20px;">
+        <button class="btn btn-success" onclick="calculateStress()">See My Stress Level →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD SCREEN -->
+  <div class="screen" id="dashboardScreen">
+    <div class="card">
+      <h1 id="welcomeMsg">Welcome!</h1>
+      <div id="stressResultBox" class="stress-result"></div>
+      <div class="stat-grid">
+        <div class="stat"><div class="stat-label">Stress Level</div><div class="stat-value" id="dashStress">-</div></div>
+        <div class="stat"><div class="stat-label">Cause</div><div class="stat-value" id="dashCause">-</div></div>
+        <div class="stat"><div class="stat-label">Mood</div><div class="stat-value" id="dashMood">-</div></div>
+        <div class="stat"><div class="stat-label">Total Points 🏆</div><div class="stat-value" id="dashPoints">0</div></div>
+      </div>
+      <div id="recommendationBox" class="card" style="background:linear-gradient(135deg,#fff,#f7fafc);">
+        <h3>💡 Recommended for You</h3>
+        <p id="recommendationText"></p>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>🎮 Stress-Relief Games</h2>
+      <p class="subtitle">Pick a game and earn points!</p>
+      <div class="games-grid" id="gamesGrid"></div>
+    </div>
+
+    <div class="card leaderboard">
+      <h2>🏆 Leaderboard</h2>
+      <ul id="leaderboardList"></ul>
+    </div>
+
+    <div style="text-align:center;">
+      <button class="btn btn-danger" onclick="resetAll()">🔄 Reset All Data (Demo)</button>
+    </div>
+  </div>
+
+  <!-- LOCK PANEL FOR HIGH STRESS -->
+  <div class="lock-panel" id="lockPanel" style="display:none;">
+    <div class="lock-panel-content">
+      <div class="lock-icon">🔒</div>
+      <h2>Dashboard Locked</h2>
+      <p style="margin:15px 0; font-size:1.05rem;">Your stress level looks high. Please complete a calming activity before continuing.</p>
+      <div style="margin:20px 0;">
+        <p>✅ Breathing Activity: <span id="breathStatus">Not Done</span></p>
+        <p>✅ Calm Game: <span id="gameStatus">Not Done</span></p>
+      </div>
+      <button class="btn" id="breathBtn" onclick="openBreathing(true)">Start Breathing Activity</button>
+      <button class="btn btn-secondary" id="gameBtn" onclick="openBubbleGame(true)" disabled>Play Calm Bubble Game</button>
+      <div style="margin-top:25px; border-top:1px solid #e2e8f0; padding-top:15px;">
+        <button class="btn btn-danger" onclick="resetAll()" style="font-size:0.85rem;">🔄 Reset Demo Data</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GAME MODAL -->
+  <div class="modal" id="gameModal">
+    <div class="modal-content">
+      <button class="modal-close" onclick="closeGameModal()">×</button>
+      <div id="gameContent"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ========== STATE ==========
+let state = {
+  name: '',
+  answers: {},
+  mood: '',
+  stressLevel: '',
+  stressCause: '',
+  points: 0,
+  dashboardLocked: false,
+  breathingCompleted: false,
+  gameCompleted: false,
+  leaderboard: []
+};
+
+const QUESTIONS = [
+  { id: 'feeling', q: 'How are you feeling right now?', opts: ['I am okay','I feel tired','I feel stressed','I feel very stressed','I feel like I need help now'] },
+  { id: 'cause', q: 'What is causing your stress?', opts: ['Exams','Assignment pressure','Coding/project work','Attendance','Family/personal issue','Career/future tension','Financial issue','I do not know'] },
+  { id: 'body', q: 'How is your body feeling?', opts: ['Normal','Headache','Fast heartbeat','Sleepy/tired','Restless','Crying/overwhelmed'] },
+  { id: 'focus', q: 'How much can you focus right now?', opts: ['I can focus properly','I am slightly distracted','I cannot focus well','I cannot study at all'] },
+  { id: 'urgency', q: 'How urgent is your stress?', opts: ['Not urgent','Mild','Medium','High','Emergency feeling'] }
+];
+
+// ========== INIT ==========
+function init() {
+  loadState();
+  if (state.name && state.stressLevel) {
+    if (state.dashboardLocked) {
+      showLockPanel();
+    } else {
+      showScreen('dashboardScreen');
+      renderDashboard();
+    }
+  }
+}
+
+function loadState() {
+  const saved = localStorage.getItem('stressCareState');
+  if (saved) state = { ...state, ...JSON.parse(saved) };
+  const lb = localStorage.getItem('stressCareLeaderboard');
+  if (lb) state.leaderboard = JSON.parse(lb);
+}
+
+function saveState() {
+  localStorage.setItem('stressCareState', JSON.stringify(state));
+  localStorage.setItem('stressCareLeaderboard', JSON.stringify(state.leaderboard));
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+// ========== WELCOME ==========
+function startCheckIn() {
+  const name = document.getElementById('userName').value.trim();
+  if (!name) { alert('Please enter your name'); return; }
+  state.name = name;
+  saveState();
+  renderQuestions();
+  showScreen('checkInScreen');
+}
+
+// ========== CHECK-IN ==========
+function renderQuestions() {
+  const c = document.getElementById('questionsContainer');
+  c.innerHTML = '';
+  QUESTIONS.forEach((q, i) => {
+    const div = document.createElement('div');
+    div.className = 'question';
+    div.innerHTML = `<label>${i+1}. ${q.q}</label><div class="options">${q.opts.map(o => `<div class="option" onclick="selectOption(this,'${q.id}','${o}')">${o}</div>`).join('')}</div>`;
+    c.appendChild(div);
+  });
+}
+
+function selectOption(el, qId, val) {
+  el.parentElement.querySelectorAll('.option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  state.answers[qId] = val;
+}
+
+function goToFacial() {
+  if (Object.keys(state.answers).length < QUESTIONS.length) {
+    alert('Please answer all questions');
+    return;
+  }
+  showScreen('facialScreen');
+}
+
+// ========== WEBCAM ==========
+let webcamStream = null;
+async function startWebcam() {
+  try {
+    webcamStream = await navigator.mediaDevices.getUserMedia({ video: true });
+    document.getElementById('video').srcObject = webcamStream;
+  } catch (e) {
+    alert('Webcam not available. Demo mode will be used.');
+  }
+}
+
+async function detectMood() {
+  const moods = ['Happy','Neutral','Sad','Angry','Fearful','Tired/Stressed'];
+  let detected = null;
+
+  if (window.faceapi && webcamStream) {
+    try {
+      const MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.12/model/';
+      if (!faceapi.nets.tinyFaceDetector.isLoaded) {
+        await faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL);
+        await faceapi.nets.faceExpressionNet.loadFromUri(MODEL_URL);
+      }
+      const video = document.getElementById('video');
+      const result = await faceapi.detectSingleFace(video, new faceapi.TinyFaceDetectorOptions()).withFaceExpressions();
+      if (result && result.expressions) {
+        const exp = result.expressions;
+        const top = Object.keys(exp).reduce((a,b) => exp[a] > exp[b] ? a : b);
+        const map = { happy:'Happy', neutral:'Neutral', sad:'Sad', angry:'Angry', fearful:'Fearful', disgusted:'Tired/Stressed', surprised:'Neutral' };
+        detected = map[top] || 'Neutral';
+      }
+    } catch (e) { console.log('face-api fallback', e); }
+  }
+
+  if (!detected) {
+    const feel = state.answers.feeling || '';
+    if (feel.includes('very stressed') || feel.includes('help')) detected = ['Sad','Fearful','Tired/Stressed'][Math.floor(Math.random()*3)];
+    else if (feel.includes('stressed')) detected = ['Sad','Tired/Stressed','Neutral'][Math.floor(Math.random()*3)];
+    else if (feel.includes('tired')) detected = 'Tired/Stressed';
+    else detected = ['Happy','Neutral'][Math.floor(Math.random()*2)];
+  }
+
+  state.mood = detected;
+  document.getElementById('moodResult').textContent = `Detected Mood: ${detected} 😊`;
+  saveState();
+}
+
+// ========== STRESS CALCULATION ==========
+function calculateStress() {
+  if (!state.mood) state.mood = 'Neutral';
+  const a = state.answers;
+  let score = 0;
+
+  const feelMap = {'I am okay':0,'I feel tired':1,'I feel stressed':2,'I feel very stressed':4,'I feel like I need help now':5};
+  const bodyMap = {'Normal':0,'Headache':2,'Fast heartbeat':3,'Sleepy/tired':1,'Restless':2,'Crying/overwhelmed':4};
+  const focusMap = {'I can focus properly':0,'I am slightly distracted':1,'I cannot focus well':3,'I cannot study at all':4};
+  const urgMap = {'Not urgent':0,'Mild':1,'Medium':2,'High':4,'Emergency feeling':5};
+  const moodMap = {'Happy':0,'Neutral':1,'Sad':3,'Angry':3,'Fearful':4,'Tired/Stressed':3};
+
+  score += feelMap[a.feeling] || 0;
+  score += bodyMap[a.body] || 0;
+  score += focusMap[a.focus] || 0;
+  score += urgMap[a.urgency] || 0;
+  score += moodMap[state.mood] || 0;
+
+  state.stressCause = a.cause || 'Unknown';
+
+  if (score <= 5) state.stressLevel = 'Low';
+  else if (score <= 11) state.stressLevel = 'Medium';
+  else state.stressLevel = 'High';
+
+  if (state.stressLevel === 'High') {
+    state.dashboardLocked = true;
+    state.breathingCompleted = false;
+    state.gameCompleted = false;
+    saveState();
+    showLockPanel();
+  } else {
+    state.dashboardLocked = false;
+    saveState();
+    showScreen('dashboardScreen');
+    renderDashboard();
+  }
+}
+
+// ========== LOCK PANEL ==========
+function showLockPanel() {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('lockPanel').style.display = 'flex';
+  updateLockStatus();
+}
+
+function updateLockStatus() {
+  document.getElementById('breathStatus').textContent = state.breathingCompleted ? '✓ Done' : 'Not Done';
+  document.getElementById('gameStatus').textContent = state.gameCompleted ? '✓ Done' : 'Not Done';
+  document.getElementById('breathBtn').disabled = state.breathingCompleted;
+  document.getElementById('gameBtn').disabled = !state.breathingCompleted || state.gameCompleted;
+
+  if (state.breathingCompleted && state.gameCompleted) {
+    state.dashboardLocked = false;
+    saveState();
+    document.getElementById('lockPanel').style.display = 'none';
+    addPoints(20);
+    setTimeout(() => {
+      alert('🎉 Great job! Your dashboard is now unlocked.');
+      showScreen('dashboardScreen');
+      renderDashboard();
+    }, 300);
+  }
+}
+
+// ========== BREATHING ACTIVITY ==========
+function openBreathing(mandatory) {
+  const m = document.getElementById('gameModal');
+  document.getElementById('gameContent').innerHTML = `
+    <h2>🌬️ Breathing Activity</h2>
+    <p class="subtitle">Follow the circle. 60 seconds.</p>
+    <div class="breathing-circle" id="breathCircle">Get Ready</div>
+    <p style="text-align:center; font-size:1.3rem;">Time left: <span id="breathTime">60</span>s</p>
+    <div style="text-align:center; margin-top:20px;">
+      <button class="btn btn-success" id="breathComplete" disabled onclick="completeBreathing(${mandatory})">Complete Activity</button>
+    </div>`;
+  m.classList.add('active');
+  m.style.zIndex = '3000';
+  setTimeout(() => startBreathing(), 100);
+}
+
+function startBreathing() {
+  let time = 60;
+  const circle = document.getElementById('breathCircle');
+  const timeEl = document.getElementById('breathTime');
+  const phases = [
+    { text: 'Breathe In', cls: 'in', duration: 4000 },
+    { text: 'Hold',       cls: '',   duration: 2000 },
+    { text: 'Breathe Out',cls: 'out',duration: 4000 }
+  ];
+  let pIdx = 0;
+  let phaseTimeout = null;
+
+  function runPhase() {
+    if (time <= 0) return;
+    const phase = phases[pIdx];
+    if (!circle) return;
+    circle.className = 'breathing-circle ' + phase.cls;
+    circle.textContent = phase.text;
+    pIdx = (pIdx + 1) % phases.length;
+    phaseTimeout = setTimeout(runPhase, phase.duration);
+  }
+  runPhase();
+
+  const timer = setInterval(() => {
+    time--;
+    if (timeEl) timeEl.textContent = time;
+    if (time <= 0) {
+      clearInterval(timer);
+      if (phaseTimeout) clearTimeout(phaseTimeout);
+      if (circle) {
+        circle.className = 'breathing-circle';
+        circle.textContent = 'Done! 🎉';
+      }
+      const btn = document.getElementById('breathComplete');
+      if (btn) btn.disabled = false;
+    }
+  }, 1000);
+}
+
+function completeBreathing(mandatory) {
+  state.breathingCompleted = true;
+  saveState();
+  closeGameModal();
+  if (mandatory) {
+    updateLockStatus();
+  } else {
+    addPoints(15);
+  }
+}
+
+// ========== BUBBLE GAME ==========
+let bubbleCount = 0;
+let bubbleInterval = null;
+function openBubbleGame(mandatory) {
+  bubbleCount = 0;
+  document.getElementById('gameContent').innerHTML = `
+    <h2>🫧 Calm Bubble Click Game</h2>
+    <p class="subtitle">Click 10 calm bubbles!</p>
+    <p style="text-align:center; font-size:1.2rem;">Progress: <span id="bubbleProgress">0</span>/10</p>
+    <div class="progress-bar"><div class="progress-fill" id="bubbleFill" style="width:0%"></div></div>
+    <div class="bubble-area" id="bubbleArea"></div>`;
+  const m = document.getElementById('gameModal');
+  m.classList.add('active');
+  m.style.zIndex = '3000';
+
+  bubbleInterval = setInterval(() => spawnBubble(mandatory), 700);
+}
+
+function spawnBubble(mandatory) {
+  const area = document.getElementById('bubbleArea');
+  if (!area) return;
+  const b = document.createElement('div');
+  b.className = 'bubble';
+  b.style.left = Math.random() * (area.offsetWidth - 60) + 'px';
+  const size = 40 + Math.random()*40;
+  b.style.width = b.style.height = size + 'px';
+  b.onclick = () => {
+    b.remove();
+    bubbleCount++;
+    document.getElementById('bubbleProgress').textContent = bubbleCount;
+    document.getElementById('bubbleFill').style.width = (bubbleCount*10) + '%';
+    if (bubbleCount >= 10) {
+      clearInterval(bubbleInterval);
+      state.gameCompleted = true;
+      saveState();
+      setTimeout(() => {
+        closeGameModal();
+        if (mandatory) updateLockStatus();
+        else addPoints(15);
+      }, 500);
+    }
+  };
+  area.appendChild(b);
+  setTimeout(() => b.remove(), 5000);
+}
+
+function closeGameModal() {
+  document.getElementById('gameModal').classList.remove('active');
+  if (bubbleInterval) { clearInterval(bubbleInterval); bubbleInterval = null; }
+  // Clean up driving game if active
+  if (driveState) {
+    if (driveState.spawnTimer) clearInterval(driveState.spawnTimer);
+    if (driveState.moveTimer) clearInterval(driveState.moveTimer);
+    document.removeEventListener('keydown', driveKeyHandler);
+    driveState = null;
+  }
+}
+
+// ========== POINTS ==========
+function addPoints(p) {
+  state.points += p;
+  updateLeaderboard();
+  saveState();
+  showPointsPop(p);
+  if (document.getElementById('dashPoints')) {
+    document.getElementById('dashPoints').textContent = state.points;
+    renderLeaderboard();
+  }
+}
+
+function showPointsPop(p) {
+  const el = document.createElement('div');
+  el.className = 'points-pop';
+  el.textContent = `+${p} points!`;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1500);
+}
+
+function updateLeaderboard() {
+  const idx = state.leaderboard.findIndex(u => u.name === state.name);
+  if (idx >= 0) state.leaderboard[idx].points = state.points;
+  else state.leaderboard.push({ name: state.name, points: state.points });
+  state.leaderboard.sort((a,b) => b.points - a.points);
+}
+
+function renderLeaderboard() {
+  const ul = document.getElementById('leaderboardList');
+  if (!ul) return;
+  let display = [...state.leaderboard];
+  if (display.length < 4) {
+    const demos = [{name:'Alex', points:120},{name:'Priya', points:85},{name:'Jordan', points:60}];
+    demos.forEach(d => { if (!display.find(x => x.name === d.name)) display.push(d); });
+    display.sort((a,b) => b.points - a.points);
+  }
+  ul.innerHTML = display.slice(0,10).map((u,i) => `<li><span>${i+1}. ${u.name === state.name ? '⭐ '+u.name+' (You)' : u.name}</span><strong>${u.points} pts</strong></li>`).join('');
+}
+
+// ========== DASHBOARD ==========
+function renderDashboard() {
+  document.getElementById('welcomeMsg').textContent = `Welcome, ${state.name}! 👋`;
+  document.getElementById('dashStress').textContent = state.stressLevel;
+  document.getElementById('dashCause').textContent = state.stressCause;
+  document.getElementById('dashMood').textContent = state.mood;
+  document.getElementById('dashPoints').textContent = state.points;
+
+  const box = document.getElementById('stressResultBox');
+  let msg = '';
+  if (state.stressLevel === 'Low') {
+    box.className = 'stress-result stress-low';
+    msg = '🌟 You are doing great! Keep up the positive vibes.';
+  } else if (state.stressLevel === 'Medium') {
+    box.className = 'stress-result stress-medium';
+    msg = '💛 You feel some stress. Try a calming game below!';
+  } else {
+    box.className = 'stress-result stress-high';
+    msg = '💚 You unlocked the dashboard. Keep relaxing with games!';
+  }
+  box.innerHTML = `<h2>Stress Level: ${state.stressLevel}</h2><p>${msg}</p>`;
+
+  const recommendations = {
+    'Low': 'Try the Gratitude Jar Game or Daily Affirmation Spin to keep feeling great!',
+    'Medium': 'We recommend the Breathing Timer and Calm Drive game to feel calm.',
+    'High': 'Take it slow. Play the Mindful Counting Game and Stress Ball Tap.'
+  };
+  document.getElementById('recommendationText').textContent = recommendations[state.stressLevel];
+
+  renderGames();
+  renderLeaderboard();
+}
+
+// ========== GAMES ==========
+const GAMES = [
+  { id: 'breathing', name: 'Breathing Timer', icon: '🌬️', points: 15 },
+  { id: 'bubble', name: 'Calm Bubble Click', icon: '🫧', points: 15 },
+  { id: 'memory', name: 'Memory Card', icon: '🧠', points: 20 },
+  { id: 'positive', name: 'Positive Word Collector', icon: '✨', points: 15 },
+  { id: 'gratitude', name: 'Gratitude Jar', icon: '🫙', points: 10 },
+  { id: 'focus', name: 'Focus Timer', icon: '⏱️', points: 20 },
+  { id: 'mood', name: 'Mood Matching', icon: '😊', points: 15 },
+  { id: 'stressball', name: 'Stress Ball Tap', icon: '🎾', points: 10 },
+  { id: 'color', name: 'Relaxing Color Picker', icon: '🎨', points: 10 },
+  { id: 'quiz', name: 'Positivity Quiz', icon: '❓', points: 15 },
+  { id: 'puzzle', name: 'Puzzle Sorting', icon: '🧩', points: 20 },
+  { id: 'reaction', name: 'Reaction Calm', icon: '⚡', points: 15 },
+  { id: 'kindness', name: 'Kindness Challenge', icon: '💖', points: 10 },
+  { id: 'affirmation', name: 'Affirmation Spin', icon: '🎡', points: 10 },
+  { id: 'counting', name: 'Mindful Counting', icon: '🔢', points: 15 },
+  { id: 'driving', name: 'Calm Drive', icon: '🚗', points: 25 }
+];
+
+function renderGames() {
+  const g = document.getElementById('gamesGrid');
+  g.innerHTML = GAMES.map(game => `
+    <div class="game-card" onclick="playGame('${game.id}')">
+      <div class="game-icon">${game.icon}</div>
+      <h3>${game.name}</h3>
+      <p style="color:#718096; font-size:0.9rem;">+${game.points} pts</p>
+    </div>`).join('');
+}
+
+function playGame(id) {
+  switch(id) {
+    case 'breathing': openBreathing(false); break;
+    case 'bubble': openBubbleGame(false); break;
+    case 'memory': openMemoryGame(); break;
+    case 'positive': openPositiveWords(); break;
+    case 'gratitude': openGratitude(); break;
+    case 'focus': openFocusTimer(); break;
+    case 'mood': openMoodMatch(); break;
+    case 'stressball': openStressBall(); break;
+    case 'color': openColorPicker(); break;
+    case 'quiz': openQuiz(); break;
+    case 'puzzle': openPuzzle(); break;
+    case 'reaction': openReaction(); break;
+    case 'kindness': openKindness(); break;
+    case 'affirmation': openAffirmation(); break;
+    case 'counting': openCounting(); break;
+    case 'driving': openDrivingGame(); break;
+  }
+}
+
+// Memory Card Game
+function openMemoryGame() {
+  const emojis = ['🌸','🌟','🌈','🦋','🌻','🍀','💎','🎵'];
+  const cards = [...emojis, ...emojis].sort(() => Math.random() - 0.5);
+  let flipped = [], matched = 0, locked = false;
+
+  document.getElementById('gameContent').innerHTML = `
+    <h2>🧠 Memory Card Game</h2>
+    <p class="subtitle">Match all pairs!</p>
+    <div class="memory-grid">${cards.map((c,i) => `<div class="memory-card" data-i="${i}" data-v="${c}">${c}</div>`).join('')}</div>`;
+  document.getElementById('gameModal').classList.add('active');
+
+  document.querySelectorAll('.memory-card').forEach(card => {
+    card.onclick = () => {
+      if (locked || card.classList.contains('flipped') || card.classList.contains('matched')) return;
+      card.classList.add('flipped');
+      flipped.push(card);
+      if (flipped.length === 2) {
+        locked = true;
+        if (flipped[0].dataset.v === flipped[1].dataset.v) {
+          flipped.forEach(c => c.classList.add('matched'));
+          matched++;
+          flipped = []; locked = false;
+          if (matched === 8) { setTimeout(() => { closeGameModal(); addPoints(20); }, 500); }
+        } else {
+          setTimeout(() => { flipped.forEach(c => c.classList.remove('flipped')); flipped = []; locked = false; }, 800);
+        }
+      }
+    };
+  });
+}
+
+// Positive Word Collector
+function openPositiveWords() {
+  const positive = ['Joy','Love','Hope','Calm','Peace','Smile','Brave','Strong'];
+  const negative = ['Stress','Fear','Worry'];
+  let collected = 0;
+  document.getElementById('gameContent').innerHTML = `
+    <h2>✨ Positive Word Collector</h2>
+    <p class="subtitle">Click only the positive words!</p>
+    <p>Collected: <span id="wordCount">0</span>/5</p>
+    <div id="wordArea" style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center; margin-top:15px;"></div>`;
+  document.getElementById('gameModal').classList.add('active');
+
+  function spawnWord() {
+    if (collected >= 5) return;
+    const isPos = Math.random() > 0.3;
+    const word = isPos ? positive[Math.floor(Math.random()*positive.length)] : negative[Math.floor(Math.random()*negative.length)];
+    const el = document.createElement('div');
+    el.textContent = word;
+    el.style.cssText = 'padding:10px 18px; border-radius:20px; cursor:pointer; background:'+(isPos?'#a8edea':'#fad0c4');
+    el.onclick = () => {
+      if (isPos) { collected++; document.getElementById('wordCount').textContent = collected; if (collected >= 5) { closeGameModal(); addPoints(15); } }
+      el.remove();
+    };
+    document.getElementById('wordArea').appendChild(el);
+    setTimeout(() => el.remove(), 3000);
+  }
+  const iv = setInterval(() => { if (collected >= 5) clearInterval(iv); else spawnWord(); }, 800);
+}
+
+// Gratitude Jar
+function openGratitude() {
+  document.getElementById('gameContent').innerHTML = `
+    <h2>🫙 Gratitude Jar</h2>
+    <p class="subtitle">Write 3 things you're grateful for.</p>
+    <input type="text" id="grat1" placeholder="I am grateful for..."><input type="text" id="grat2" placeholder="I am grateful for..."><input type="text" id="grat3" placeholder="I am grateful for...">
+    <div style="text-align:center;"><button class="btn btn-success" onclick="submitGratitude()">Save & Earn Points</button></div>`;
+  document.getElementById('gameModal').classList.add('active');
+}
+function submitGratitude() {
+  const v1 = document.getElementById('grat1').value, v2 = document.getElementById('grat2').value, v3 = document.getElementById('grat3').value;
+  if (!v1 || !v2 || !v3) { alert('Please fill all 3'); return; }
+  closeGameModal(); addPoints(10);
+}
+
+// Focus Timer
+function openFocusTimer() {
+  let t = 30;
+  document.getElementById('gameContent').innerHTML = `
+    <h2>⏱️ Focus Timer</h2>
+    <p class="subtitle">Focus on the dot for 30 seconds.</p>
+    <div style="width:50px; height:50px; background:#667eea; border-radius:50%; margin:30px auto; animation:pulse 2s infinite;"></div>
+    <p style="text-align:center; font-size:1.5rem;"><span id="focusT">30</span>s</p>`;
+  document.getElementById('gameModal').classList.add('active');
+  const iv = setInterval(() => {
+    t--; const el = document.getElementById('focusT'); if (el) el.textContent = t;
+    if (t <= 0) { clearInterval(iv); closeGameModal(); addPoints(20); }
+  }, 1000);
+}
+
+// Mood Match
+function openMoodMatch() {
+  const pairs = [['😊','Happy'],['😢','Sad'],['😌','Calm'],['😴','Tired']];
+  let idx = 0;
+  function show() {
+    if (idx >= pairs.length) { closeGameModal(); addPoints(15); return; }
+    const [emoji, correct] = pairs[idx];
+    const opts = ['Happy','Sad','Calm','Tired'].sort(() => Math.random()-0.5);
+    document.getElementById('gameContent').innerHTML = `
+      <h2>😊 Mood Match (${idx+1}/4)</h2>
+      <div style="font-size:5rem; text-align:center;">${emoji}</div>
+      <div class="options">${opts.map(o => `<div class="option" onclick="checkMood('${o}','${correct}')">${o}</div>`).join('')}</div>`;
+  }
+  window.checkMood = (s, c) => { if (s === c) { idx++; show(); } else alert('Try again!'); };
+  show();
+  document.getElementById('gameModal').classList.add('active');
+}
+
+// Stress Ball
+function openStressBall() {
+  let taps = 0;
+  document.getElementById('gameContent').innerHTML = `
+    <h2>🎾 Stress Ball Tap</h2>
+    <p class="subtitle">Tap the ball 20 times to release stress!</p>
+    <p style="text-align:center;">Taps: <span id="ballCount">0</span>/20</p>
+    <div id="sBall" style="width:150px; height:150px; background:radial-gradient(circle at 30% 30%, #ff9a9e, #fa709a); border-radius:50%; margin:20px auto; cursor:pointer; transition:0.1s;"></div>`;
+  document.getElementById('gameModal').classList.add('active');
+  document.getElementById('sBall').onclick = function() {
+    taps++; document.getElementById('ballCount').textContent = taps;
+    this.style.transform = 'scale(0.85)';
+    setTimeout(() => this.style.transform = 'scale(1)', 100);
+    if (taps >= 20) { closeGameModal(); addPoints(10); }
+  };
+}
+
+// Color Picker
+function openColorPicker() {
+  const colors = ['#a8edea','#fed6e3','#d4fc79','#c2e9fb','#fbc2eb','#fdcbf1','#e6dee9','#fcb69f'];
+  document.getElementById('gameContent').innerHTML = `
+    <h2>🎨 Relaxing Color Picker</h2>
+    <p class="subtitle">Pick colors that calm you.</p>
+    <div class="color-box" id="cBox" style="background:#a8edea;"></div>
+    <div class="color-options">${colors.map(c => `<div class="color-swatch" style="background:${c}" onclick="document.getElementById('cBox').style.background='${c}'"></div>`).join('')}</div>
+    <div style="text-align:center; margin-top:20px;"><button class="btn btn-success" onclick="closeGameModal();addPoints(10)">Done</button></div>`;
+  document.getElementById('gameModal').classList.add('active');
+}
+
+// Positivity Quiz
+function openQuiz() {
+  const qs = [
+    { q: 'Best way to handle stress?', a: ['Ignore it','Take a deep breath','Eat junk food'], correct: 1 },
+    { q: 'Which helps focus?', a: ['Multitasking','Short breaks','Skipping sleep'], correct: 1 },
+    { q: 'Positive habit?', a: ['Gratitude journal','Comparing self','Worrying'], correct: 0 }
+  ];
+  let i = 0;
+  function show() {
+    if (i >= qs.length) { closeGameModal(); addPoints(15); return; }
+    const q = qs[i];
+    document.getElementById('gameContent').innerHTML = `
+      <h2>❓ Positivity Quiz (${i+1}/${qs.length})</h2>
+      <h3>${q.q}</h3>
+      <div class="options">${q.a.map((a,idx) => `<div class="option" onclick="quizAns(${idx},${q.correct})">${a}</div>`).join('')}</div>`;
+  }
+  window.quizAns = (s, c) => { if (s === c) { i++; show(); } else alert('Try again!'); };
+  show();
+  document.getElementById('gameModal').classList.add('active');
+}
+
+// Puzzle Sorting
+function openPuzzle() {
+  const nums = [3,1,4,2,5].sort(() => Math.random()-0.5);
+  let arr = [...nums];
+  function render() {
+    document.getElementById('gameContent').innerHTML = `
+      <h2>🧩 Puzzle Sorting</h2>
+      <p class="subtitle">Arrange numbers in order. Click to swap with next.</p>
+      <div style="display:flex; gap:10px; justify-content:center; margin:20px 0;">${arr.map((n,i) => `<div onclick="swap(${i})" style="width:50px; height:50px; background:#667eea; color:white; border-radius:10px; display:flex; align-items:center; justify-content:center; cursor:pointer; font-size:1.5rem;">${n}</div>`).join('')}</div>`;
+    if (arr.join('') === '12345') { closeGameModal(); addPoints(20); }
+  }
+  window.swap = (i) => { if (i < arr.length-1) { [arr[i],arr[i+1]] = [arr[i+1],arr[i]]; render(); } };
+  render();
+  document.getElementById('gameModal').classList.add('active');
+}
+
+// Reaction Calm
+function openReaction() {
+  document.getElementById('gameContent').innerHTML = `
+    <h2>⚡ Reaction Calm</h2>
+    <p class="subtitle">Wait for green, then click fast!</p>
+    <div id="reactBox" style="width:100%; height:200px; background:#fa709a; border-radius:15px; display:flex; align-items:center; justify-content:center; color:white; font-size:1.5rem; cursor:pointer;">Wait...</div>`;
+  document.getElementById('gameModal').classList.add('active');
+  const box = document.getElementById('reactBox');
+  let ready = false;
+  setTimeout(() => { box.style.background = '#43e97b'; box.textContent = 'CLICK NOW!'; ready = true; }, 2000 + Math.random()*3000);
+  box.onclick = () => { if (ready) { closeGameModal(); addPoints(15); } };
+}
+
+// Kindness Challenge
+function openKindness() {
+  document.getElementById('gameContent').innerHTML = `
+    <h2>💖 Kindness Challenge</h2>
+    <p class="subtitle">Pick one act of kindness to do today:</p>
+    <div class="options">
+      <div class="option" onclick="closeGameModal();addPoints(10)">Compliment a friend</div>
+      <div class="option" onclick="closeGameModal();addPoints(10)">Help a classmate</div>
+      <div class="option" onclick="closeGameModal();addPoints(10)">Call your family</div>
+      <div class="option" onclick="closeGameModal();addPoints(10)">Smile at a stranger</div>
+    </div>`;
+  document.getElementById('gameModal').classList.add('active');
+}
+
+// Affirmation Spin
+function openAffirmation() {
+  const affirmations = ['I am strong 💪','I am loved 💖','I can do this 🌟','I am calm 🌸','I am enough ✨','I will succeed 🚀','Today is good ☀️'];
+  document.getElementById('gameContent').innerHTML = `
+    <h2>🎡 Daily Affirmation Spin</h2>
+    <div id="affBox" style="text-align:center; font-size:1.8rem; padding:40px; background:linear-gradient(135deg,#a8edea,#fed6e3); border-radius:15px; min-height:120px;">Click Spin!</div>
+    <div style="text-align:center; margin-top:20px;">
+      <button class="btn" onclick="spinAff()">🎡 Spin</button>
+      <button class="btn btn-success" onclick="closeGameModal();addPoints(10)">Done</button>
+    </div>`;
+  window.spinAff = () => {
+    let n = 0;
+    const iv = setInterval(() => {
+      document.getElementById('affBox').textContent = affirmations[Math.floor(Math.random()*affirmations.length)];
+      if (++n > 10) clearInterval(iv);
+    }, 100);
+  };
+  document.getElementById('gameModal').classList.add('active');
+}
+
+// Mindful Counting
+function openCounting() {
+  let n = 1;
+  document.getElementById('gameContent').innerHTML = `
+    <h2>🔢 Mindful Counting</h2>
+    <p class="subtitle">Count slowly from 1 to 20. Take a deep breath each time.</p>
+    <div style="text-align:center; font-size:5rem; margin:20px 0;" id="countN">1</div>
+    <div style="text-align:center;"><button class="btn" onclick="nextCount()">Next Number</button></div>`;
+  window.nextCount = () => {
+    n++;
+    if (n > 20) { closeGameModal(); addPoints(15); return; }
+    document.getElementById('countN').textContent = n;
+  };
+  document.getElementById('gameModal').classList.add('active');
+}
+
+// ========== CALM DRIVE GAME ==========
+let driveState = null;
+
+function openDrivingGame() {
+  document.getElementById('gameContent').innerHTML = `
+    <h2>🚗 Calm Drive</h2>
+    <p class="subtitle">Relax and dodge obstacles. Reach 30 points to win!</p>
+    <div class="drive-hud">
+      <span>⭐ Score: <span id="driveScore">0</span>/30</span>
+      <span>❤️ Lives: <span id="driveLives">3</span></span>
+    </div>
+    <div class="drive-area" id="driveArea">
+      <div class="road-line" style="top:0;"></div>
+      <div class="road-line" style="top:150px; animation-delay:-0.15s;"></div>
+      <div class="road-line" style="top:300px; animation-delay:-0.3s;"></div>
+      <div class="car" id="playerCar" style="left:175px;">🚗</div>
+    </div>
+    <div class="drive-controls">
+      <button class="drive-btn" onmousedown="moveCar('left')" ontouchstart="moveCar('left')">⬅️</button>
+      <button class="drive-btn" onmousedown="moveCar('right')" ontouchstart="moveCar('right')">➡️</button>
+    </div>
+    <p style="text-align:center; margin-top:10px; font-size:0.9rem; color:#718096;">Use ⬅️ ➡️ buttons or arrow keys</p>
+  `;
+  const m = document.getElementById('gameModal');
+  m.classList.add('active');
+  m.style.zIndex = '3000';
+
+  driveState = {
+    carX: 175,
+    score: 0,
+    lives: 3,
+    obstacles: [],
+    spawnTimer: null,
+    moveTimer: null,
+    gameOver: false
+  };
+
+  driveState.spawnTimer = setInterval(spawnObstacle, 1200);
+  driveState.moveTimer = setInterval(updateDriveGame, 50);
+  document.addEventListener('keydown', driveKeyHandler);
+}
+
+function driveKeyHandler(e) {
+  if (!driveState || driveState.gameOver) return;
+  if (e.key === 'ArrowLeft') moveCar('left');
+  if (e.key === 'ArrowRight') moveCar('right');
+}
+
+function moveCar(dir) {
+  if (!driveState || driveState.gameOver) return;
+  const lanes = [50, 175, 300];
+  let idx = lanes.indexOf(driveState.carX);
+  if (dir === 'left' && idx > 0) idx--;
+  if (dir === 'right' && idx < 2) idx++;
+  driveState.carX = lanes[idx];
+  const car = document.getElementById('playerCar');
+  if (car) car.style.left = driveState.carX + 'px';
+}
+
+function spawnObstacle() {
+  if (!driveState || driveState.gameOver) return;
+  const lanes = [50, 175, 300];
+  const lane = lanes[Math.floor(Math.random() * 3)];
+  const types = ['🌳', '🚧', '🪨', '🛢️'];
+  const type = types[Math.floor(Math.random() * types.length)];
+  const area = document.getElementById('driveArea');
+  if (!area) return;
+
+  const ob = document.createElement('div');
+  ob.className = 'obstacle';
+  ob.textContent = type;
+  ob.style.left = lane + 'px';
+  ob.style.top = '-50px';
+  area.appendChild(ob);
+
+  driveState.obstacles.push({ el: ob, x: lane, y: -50, passed: false });
+}
+
+function updateDriveGame() {
+  if (!driveState || driveState.gameOver) return;
+  const carTop = 420;
+
+  driveState.obstacles.forEach((ob, i) => {
+    ob.y += 8;
+    ob.el.style.top = ob.y + 'px';
+
+    if (ob.y + 50 >= carTop && ob.y <= 500 && ob.x === driveState.carX && !ob.passed) {
+      ob.passed = true;
+      driveState.lives--;
+      document.getElementById('driveLives').textContent = driveState.lives;
+      ob.el.style.opacity = '0.3';
+      flashCar();
+      if (driveState.lives <= 0) {
+        endDriveGame(false);
+        return;
+      }
+    }
+
+    if (ob.y > 500 && !ob.passed) {
+      ob.passed = true;
+      driveState.score++;
+      document.getElementById('driveScore').textContent = driveState.score;
+      if (driveState.score >= 30) {
+        endDriveGame(true);
+        return;
+      }
+    }
+
+    if (ob.y > 550) {
+      ob.el.remove();
+      driveState.obstacles.splice(i, 1);
+    }
+  });
+}
+
+function flashCar() {
+  const car = document.getElementById('playerCar');
+  if (!car) return;
+  car.style.opacity = '0.3';
+  setTimeout(() => { if (car) car.style.opacity = '1'; }, 200);
+}
+
+function endDriveGame(won) {
+  if (!driveState) return;
+  driveState.gameOver = true;
+  clearInterval(driveState.spawnTimer);
+  clearInterval(driveState.moveTimer);
+  document.removeEventListener('keydown', driveKeyHandler);
+
+  const area = document.getElementById('driveArea');
+  if (area) {
+    const overlay = document.createElement('div');
+    overlay.style.cssText = 'position:absolute; inset:0; background:rgba(0,0,0,0.75); color:white; display:flex; flex-direction:column; align-items:center; justify-content:center; z-index:10; border-radius:11px;';
+    const earnedPoints = won ? 25 : Math.floor(driveState.score / 2);
+    overlay.innerHTML = won
+      ? `<h2 style="color:#43e97b;">🎉 You Win!</h2><p style="margin:15px;">Great calm driving!</p><button class="btn btn-success" onclick="closeGameModal();addPoints(${earnedPoints})">Claim ${earnedPoints} Points</button>`
+      : `<h2 style="color:#fa709a;">Game Over</h2><p style="margin:15px;">Score: ${driveState.score}</p><button class="btn" onclick="closeGameModal();addPoints(${earnedPoints})">Claim ${earnedPoints} Points</button>`;
+    area.appendChild(overlay);
+  }
+}
+
+// ========== RESET ==========
+function resetAll() {
+  if (!confirm('Reset all data?')) return;
+  localStorage.removeItem('stressCareState');
+  localStorage.removeItem('stressCareLeaderboard');
+  location.reload();
+}
+
+// Start
+init();
+</script>
+</body>
+</html>
